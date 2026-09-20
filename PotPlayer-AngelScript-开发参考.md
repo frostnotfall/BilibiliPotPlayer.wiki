@@ -1,8 +1,231 @@
+
+# Media PlayParse
+```text
+MediaPlayParse - *.as
+```
+
+## PlayitemParse
+
+### MetaData
+
+| 字段             | 类型               |
+| -------------- | ------------------- |
+| `vid`          | `string`            |
+| `webUrl`       | `string`            |
+| `author`       | `string`            |
+| `content`      | `string`            |
+| `date`         | `string`            |
+| `fileExt`      | `string`            |
+| `thumbnail`    | `string`            |
+| `viewCount`    | `int64`             |
+| `dislikeCount` | `int64`             |
+| `chatUrl`      | `string`            |
+| `errorMessage` | `string`            |
+| `type3D`       | `int`               |
+| `is360`        | `bool`              |
+| `subtitle`     | `array<dictionary>` |
+| `chapter`      | `array<dictionary>` |
+
+#### MetaData["subtitle"]
+
+```angelscript
+array<dictionary>
+```
+
+ `dictionary`：
+
+| 字段               | 类型            |
+| ---------------- | ------------- |
+| `langTranslated` | `string`      |
+| `langOriginal`   | `string`      |
+| `langCode`       | `string`      |
+| `kind`           | `string`  |
+| `fileContent`    | `string`      |
+| `asr`            | `bool`    |
+
+#### MetaData["chapter"]
+
+```angelscript
+array<dictionary>
+```
+
+`dictionary`：
+
+| 字段            | 类型            |
+| ------------- | ------------- |
+| `time`        | `string`  |
+| `time_second` | `int`     |
+
+---
+
+### QualityList
+
+```angelscript
+array<dictionary>
+```
+
+`dictionary`：
+
+| 字段             | 类型           |
+| ---------------- | ------------- |
+| `url`            | `string`      |
+| `quality`        | `string`      |
+| `qualityDetail`  | `string`      |
+| `resolution`     | `string`      |
+| `bitrate`        | `int`         |
+| `format`         | `string`      |
+| `audioName`      | `string`      |
+| `audioCode`      | `string`      |
+| `audioIsDefault` | `bool`        |
+| `itag`           | `int`         |
+| `type3D`         | `int`         |
+| `is360`          | `bool`        |
+| `isHDR`          | `bool`        |
+
+#### QualityList 注意事项
+
+* 同一 `QualityList` 中 `itag` 应保持唯一。
+* `itag` 参与 PotPlayer 默认画质选择。
+* 当前播放 URL 与某个 `QualityList[i]["url"]` 相同，不代表 PotPlayer 一定选中该项。
+* `QualityList[0]` 不等于默认播放项。
+* `isHDR`、`is360`、`type3D` 属于单个 Quality 项属性。
+
+---
+
+## PlaylistParse
+
+```angelscript
+array<dictionary> PlaylistParse(const string &in Url)
+```
+`dictionary`
+
+| 字段             | 类型            | 备注                                         |
+| -------------- | ------------- | ----------------------------------------------- |
+| `title`        | `string`      | 必须                                            |
+| `url`          | `string`      | 必须                                            |
+| `author`       | `string`      | 可选                                            |
+| `date`         | `string`      | 可选                                            |
+| `thumbnail`    | `string`      | 可选                                            |
+| `season`       | `string` / int | 当前                                           |
+| `seasons`      | `string` / int | 当前 会与 `date`、`author` 等竞争 UI 元信息显示位置|
+| `episode`      | `string` / int | 可选                                           |
+| `episodes`     | `string` / int | 当前 会与 `date`、`author` 等竞争 UI 元信息显示位置|
+| `year`         | int            | 可选                                            |
+| `rating`       | int            | 可选                                            |
+| `season_count` | int            | 可选                                            |
+| `current`      | `bool` / int   | 可选                                            |
+| `duration`     | ms int         | 可选                                            |
+
+---
+
+# PlaybackStatistics
+
+```text
+{PotPlayer}\Extension\Playback\Statistics\
+```
+
+```text
+PlaybackStatistics - *.as
+```
+
+默认没有脚本时不显示。
+
+支持以下回调：
+
+```angelscript
+void PlaybackOpen(const string &in)
+
+void PlaybackStart(
+    const string &in,
+    int
+)
+
+void PlaybackTime(
+    const string &in,
+    int,
+    int
+)
+
+void PlaybackPause(const string &in)
+
+void PlaybackResume(const string &in)
+
+void PlaybackComplete(const string &in)
+
+void PlaybackClose(const string &in)
+```
+
+## PlaybackStatistics 注意事项
+
+* 所有 `Playback*()` 回调均为可选。
+* 回调同步执行。
+* PotPlayer 会等待当前 `Playback*()` 返回后，再继续处理当前 Statistics 事件。
+* 不应在回调中直接执行长时间阻塞操作。
+* `PlaybackOpen()`、`PlaybackStart()`、`PlaybackClose()` 收到的 URL 不保证属于同一层级。
+* Quality 切换时可能出现：
+
+  * `PlaybackClose()`：旧逻辑媒体 URL
+  * `PlaybackOpen()` / `PlaybackStart()`：新播放流 URL
+* PlaybackStatistics 与 MediaPlayParse 是独立扩展体系。
+
+---
+
+# MediaUrlList
+
+```text
+MediaUrlList - *.as
+```
+
+```angelscript
+array<dictionary>
+```
+
+`dictionary` 
+
+| 字段             | 类型                      |
+| -------------- | ----------------------- |
+| `title`        | `string`                |
+| `url`          | `string`                |
+| `author`       | `string`                |
+| `desc`         | `string`                |
+| `size`         | `int64`             |
+| `thumbnail`    | `string`                |
+| `thumbnail2`   | `string`                |
+| `folder`       | `bool`              |
+| `parent`       | `string`            |
+| `PathToken`    | `string`                |
+| `PageToken`    | `string`                |
+| `extra`        | `string` / `dictionary` |
+| `season`       | `string`            |
+| `seasons`      | `string`            |
+| `episode`      | `string`            |
+| `episodes`     | `string`            |
+| `year`         | `int`               |
+| `date`         | `string`                |
+| `rating`       | `float`             |
+| `season_count` | `int`                   |
+| `current`      | `bool`              |
+| `duration`     | `int`               |
+
+## MediaUrlList 特有重点字段
+
+| 字段          | 类型            |
+| ----------- | ------------- |
+| `folder`    | `bool`    |
+| `parent`    | `string`  |
+| `PathToken` | `string`      |
+| `PageToken` | `string`      |
+
+---
+
+# as.predefined
+
 PotPlayer AngelScript 属于受限环境，且官方 api.txt 也未提供全面文档。
 
 以下是自己生成的 as.predefined 文件，搭配 VScode 插件 [AngelScript Language Server(publisher:"sashi0034")](https://marketplace.visualstudio.com/items?itemName=sashi0034.angel-lsp) 。
 
 其来源包括从 api.txt 转换和对 potplayer.dll 静态分析得到的。可保存为 as.predefined 文件，搭配 VScode 插件使用。
+
 
 ```c++
 // 本是 AngelScript 官方 add_on，但是需要额外在 as.predefined 中声明的 ================================
@@ -25,33 +248,6 @@ typedef int8 int8_t;
 typedef int16 int16_t;
 typedef int32 int32_t;
 typedef int64 int64_t;
-
-class datetime {
-    void f();
-    void f(const datetime &in);
-    void f(uint, uint, uint, uint = 0, uint = 0, uint = 0);
-    datetime &opAssign(const datetime &in);
-    uint get_year() const property;
-    uint get_month() const property;
-    uint get_day() const property;
-    uint get_hour() const property;
-    uint get_minute() const property;
-    uint get_second() const property;
-    uint get_weekDay() const property;
-    bool setDate(uint year, uint month, uint day);
-    bool setTime(uint hour, uint minute, uint second);
-    int64 opSub(const datetime &in) const;
-    datetime opAdd(int64 seconds) const;
-    datetime opAdd_r(int64 seconds) const;
-    datetime &opAddAssign(int64 seconds);
-    datetime opSub(int64 seconds) const;
-    datetime opSub_r(int64 seconds) const;
-    datetime &opSubAssign(int64 seconds);
-    bool opEquals(const datetime &in) const;
-    int opCmp(const datetime &in) const;
-    void addGMT();
-    void subGMT();
-}
 
 class array<T> {
     array();
@@ -118,6 +314,29 @@ class array<T> {
     void sort(const less &in, uint startAt = 0, uint count = uint(-1));
 }
 
+class dictionaryIter
+{  
+    void f();
+}
+
+class any
+{
+    any();
+    any(?&in) explicit;
+    any(const int64&in) explicit;
+    any(const double&in) explicit;
+
+    any &opAssign(any&in);
+
+    void store(?&in);
+    void store(const int64&in);
+    void store(const double&in);
+
+    bool retrieve(?&out) const;
+    bool retrieve(int64&out) const;
+    bool retrieve(double&out) const;
+}
+
 class dictionaryValue {
     void f();
     void f(int&in);
@@ -139,6 +358,7 @@ class dictionaryValue {
     bool isArray() const;
     bool isDictionary() const;
 }
+
 class dictionary {
     dictionary@ f();
     dictionary @f(int &in) {repeat {string, ?}};
@@ -165,15 +385,39 @@ class dictionary {
     const string &opForValue1(dictionaryIter @+) const;
 
     bool empty() const;
-}
-class dictionaryIter
-{  
-    void f();
+    uint size() const;
+    void erase(const string &in);
+    void clear();
 }
 
-class any
-{
+class datetime {
+    void f();
+    void f(const datetime &in);
+    void f(uint, uint, uint, uint = 0, uint = 0, uint = 0);
+    datetime &opAssign(const datetime &in);
+    uint get_year() const property;
+    uint get_month() const property;
+    uint get_day() const property;
+    uint get_hour() const property;
+    uint get_minute() const property;
+    uint get_second() const property;
+    uint get_weekDay() const property;
+    bool setDate(uint year, uint month, uint day);
+    bool setTime(uint hour, uint minute, uint second);
+    int64 opSub(const datetime &in) const;
+    datetime opAdd(int64 seconds) const;
+    datetime opAdd_r(int64 seconds) const;
+    datetime &opAddAssign(int64 seconds);
+    datetime opSub(int64 seconds) const;
+    datetime opSub_r(int64 seconds) const;
+    datetime &opSubAssign(int64 seconds);
+    bool opEquals(const datetime &in) const;
+    int opCmp(const datetime &in) const;
+    void addGMT();
+    void subGMT();
 }
+
+
 
 // api.txt 未提及的函数
 // 注：若播放流中同时存在视频和音频，audioBitrate 应为 0。
@@ -493,7 +737,7 @@ funcdef void ThreadFunction(any@ param);
 // Create thread for background working~~
 // You must protect same access resource using Mutex
 // ThreadFunction : signature is 'void ThreadFunction(any@ param) = null'
-int HostCreateThread(ThreadFunction @function, any@ param);
+int HostCreateThread(ThreadFunction@ callback, const ?&in param);
 
 // Wait thread in ms
 // If the waiting time is too long, a timeout may occur,
