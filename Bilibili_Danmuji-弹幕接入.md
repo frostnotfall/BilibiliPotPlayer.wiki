@@ -11,7 +11,7 @@
 找个目录解压，然后运行 run.bat 即可，将会启动服务。
 
 ### 测试
-启动后 浏览器打开 http://localhost:23333，进入页面
+启动后 浏览器打开 http://localhost:23333 ，进入页面
 
 <img width="800" alt="bilibili_danmuji_web_login" src="https://github.com/user-attachments/assets/e39409ae-0d1e-4cc4-8c2d-174d68bac140" />
 
