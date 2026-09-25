@@ -34,14 +34,15 @@ array<dictionary>
 
  `dictionary`：
 
-| 字段               | 类型            |
+| 字段               | 类型         |
 | ---------------- | ------------- |
 | `langTranslated` | `string`      |
 | `langOriginal`   | `string`      |
 | `langCode`       | `string`      |
-| `kind`           | `string`  |
+| `kind`           | `string`      |
 | `fileContent`    | `string`      |
-| `asr`            | `bool`    |
+| `url`            | `string`      |
+| `asr`            | `bool`        |
 
 #### MetaData["chapter"]
 
