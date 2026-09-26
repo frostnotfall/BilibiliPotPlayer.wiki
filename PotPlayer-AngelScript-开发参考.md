@@ -42,7 +42,6 @@ array<dictionary>
 | `kind`           | `string` "asr" or empty     |
 | `fileContent`    | `string`      |
 | `url`            | `string`      |
-| `asr`            | `bool`        |
 
 #### MetaData["chapter"]
 
