@@ -39,7 +39,7 @@ array<dictionary>
 | `langTranslated` | `string`      |
 | `langOriginal`   | `string`      |
 | `langCode`       | `string`      |
-| `kind`           | `string`      |
+| `kind`           | `string` "asr" or empty     |
 | `fileContent`    | `string`      |
 | `url`            | `string`      |
 | `asr`            | `bool`        |
