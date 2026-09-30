@@ -13,9 +13,9 @@
 
 日常使用相关技巧
 
-## [Bilibili_Danmuji 弹幕接入](Bilibili_Danmuji-弹幕接入)
-
-用于观看直播时收发弹幕（通过部署 Bilibili_Danmuji服务的方式）
+## [使用聊天窗口](使用聊天窗口)
+- 启用 Potplayer 官方聊天窗口。
+- （可选）直播聊天窗口使用第三方 Bilibili_Danmuji 服务。
 
 ## [常见问题与故障排查](常见问题与故障排查)
 
