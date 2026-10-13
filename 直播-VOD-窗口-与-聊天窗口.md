@@ -41,6 +41,8 @@
 
 <img width="960" height="486" alt="BroadcastList" src="https://github.com/user-attachments/assets/14832b20-dcb6-4f28-8a41-6b4d0c612872" />
 
+提示：如果不想通过Potplayer 打开，使用鼠标中间即可通过浏览器打开。
+
 # ------------------
 
 # 聊天窗口
