@@ -29,6 +29,8 @@
     - 搜索页面
     - 我关注的直播页面
 
+> 所有支持的页面：https://github.com/frostnotfall/BilibiliBroadcastListScript/blob/main/src/page-scopes.json
+
 ### 简单示例（未全部展示）
 <img width="960" height="486" alt="BroadcastList" src="https://github.com/user-attachments/assets/14832b20-dcb6-4f28-8a41-6b4d0c612872" />
 
