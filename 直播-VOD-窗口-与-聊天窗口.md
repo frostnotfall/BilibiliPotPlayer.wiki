@@ -1,5 +1,5 @@
 # 直播/VOD 窗口
----
+
 - 目前已对 bilibili 页面添加窄布局效果，推荐使用。
 - Potplayer 原生功能，无需任何第三方程序。
 
@@ -35,7 +35,6 @@
 <img width="960" height="486" alt="BroadcastList" src="https://github.com/user-attachments/assets/14832b20-dcb6-4f28-8a41-6b4d0c612872" />
 
 # 聊天窗口
----
 
 使用聊天窗口有两种方法：
 * 基于官方页面（本页方法）
