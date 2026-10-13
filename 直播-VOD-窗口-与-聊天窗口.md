@@ -19,7 +19,7 @@
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/e09d0994-d186-47ee-99b5-5f3559e1210f" />
 <img width="300" alt="image" src="https://github.com/user-attachments/assets/7f5c3b4d-9115-40e9-b8ab-2ec08ab3c78c" />
 
-注：首次打开 `直播/VOD` 窗口会有缩放效果，点击进入其他页面再点击回到首页回来就好了。（最新测试版存在此问题，原因未知）
+注：首次打开 `直播/VOD` 窗口会有缩放效果，点击进入其他页面再点击回到首页就好了。（最新测试版存在此问题，原因未知）
 
 ## 使用
 
