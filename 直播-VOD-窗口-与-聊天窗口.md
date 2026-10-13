@@ -1,7 +1,6 @@
 # 直播/VOD 窗口
 
-- 目前已对 bilibili 页面添加窄布局效果，推荐使用。
-- Potplayer 原生功能，无需任何第三方程序。
+- 使用 Potplayer 原生功能，无需任何第三方程序。
 - 通过子项目 [BilibiliBroadcastListScript](https://github.com/frostnotfall/BilibiliBroadcastListScript) 生成 BroadcastListScript.js（BilibiliPotplayer项目内 Bilibili - BroadcastListScript.js）。
 - BilibiliPotplayer 每次更新都会附带最新版 [BilibiliBroadcastListScript releases](https://github.com/frostnotfall/BilibiliBroadcastListScript/releases)，但不会因 [BilibiliBroadcastListScript](https://github.com/frostnotfall/BilibiliBroadcastListScript) 更新而发布新版，避免打乱发布节奏。可以关注 [BilibiliBroadcastListScript releases](https://github.com/frostnotfall/BilibiliBroadcastListScript/releases) 更新。
 - 欢迎对 [BilibiliBroadcastListScript](https://github.com/frostnotfall/BilibiliBroadcastListScript) 提交PR，以支持更多页面。
