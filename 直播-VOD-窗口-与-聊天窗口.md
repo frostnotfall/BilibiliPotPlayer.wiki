@@ -1,9 +1,9 @@
-直播/VOD 窗口
+# 直播/VOD 窗口
 ---
 - 目前已对 bilibili 页面添加窄布局效果，推荐使用。
 - Potplayer 原生功能，无需任何第三方程序。
 
-# 启用
+## 启用
 1. F5进入设置 - 扩展功能 - 工具栏 - 直播列表 - 直播列表中显示的地址，选择或者填入"https://www.bilibili.com/" 。
 2. 如果是新测试版 Potplayer，存在"直播列表中的脚本"，设为自动选择。
 3. 点击确定。
@@ -31,10 +31,10 @@
 
 > 所有支持的页面：https://github.com/frostnotfall/BilibiliBroadcastListScript/blob/main/src/page-scopes.json
 
-### 简单示例（未全部展示）
+## 简单示例（未全部展示）
 <img width="960" height="486" alt="BroadcastList" src="https://github.com/user-attachments/assets/14832b20-dcb6-4f28-8a41-6b4d0c612872" />
 
-聊天窗口
+# 聊天窗口
 ---
 
 使用聊天窗口有两种方法：
