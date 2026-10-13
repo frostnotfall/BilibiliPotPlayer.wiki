@@ -35,7 +35,10 @@
 
 > 所有支持的页面：https://github.com/frostnotfall/BilibiliBroadcastListScript/blob/main/src/page-scopes.json
 
-## 简单示例（未展示全部支持的页面及Potplayer打开效果）
+## 简单示例
+
+**_注：未展示全部支持的页面及Potplayer打开效果，原因为 Github 限制上传文件大小。_**
+
 <img width="960" height="486" alt="BroadcastList" src="https://github.com/user-attachments/assets/14832b20-dcb6-4f28-8a41-6b4d0c612872" />
 
 # ------------------
