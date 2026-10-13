@@ -17,7 +17,7 @@
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/e09d0994-d186-47ee-99b5-5f3559e1210f" />
 <img width="300" alt="image" src="https://github.com/user-attachments/assets/7f5c3b4d-9115-40e9-b8ab-2ec08ab3c78c" />
 
-## 10.2 使用
+## 使用
 
 - 点击直播与点播内容使用Potplayer打开
 - 支持浏览常用页面
