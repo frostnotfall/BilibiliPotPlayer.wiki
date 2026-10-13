@@ -2,6 +2,8 @@
 
 - 目前已对 bilibili 页面添加窄布局效果，推荐使用。
 - Potplayer 原生功能，无需任何第三方程序。
+- 通过子项目 [BilibiliBroadcastListScript](https://github.com/frostnotfall/BilibiliBroadcastListScript) 生成 BroadcastListScript.js（BilibiliPotplayer项目内 Bilibili - BroadcastListScript.js）。
+- 欢迎对[BilibiliBroadcastListScript](https://github.com/frostnotfall/BilibiliBroadcastListScript) 提交PR，以支持更多页面。
 
 ## 启用
 1. F5进入设置 - 扩展功能 - 工具栏 - 直播列表 - 直播列表中显示的地址，选择或者填入"https://www.bilibili.com/" 。
