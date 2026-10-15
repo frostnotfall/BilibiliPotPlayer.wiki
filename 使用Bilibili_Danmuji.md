@@ -40,21 +40,21 @@
 
     1. 如果你是本机部署，将 http://localhost:23333 填入到 Bilibili_Config.json 中的 bilibiliDanmujiServer 中。
 
-    2. 把 压缩包内 Playback\Statistics\PlaybackStatistics - Bilibili.as 复制到{Potplayer}\Extension\Playback\Statistics\目录下。
+    2. 确认已按[安装与快速开始](安装与快速开始#2-安装)复制整个 Extension 文件夹，其中已包含 Extension\Playback\Statistics\PlaybackStatistics - Bilibili.as。
 
 ### 2.2 设置 Potplayer
 
 首次设置尽量直观，所以 potplayer 设置几个选项。
 
-1. 设置 -> 基本 -> 确认勾选 `不聊天时使用各种浏览器功能`。
+1. 设置 → 基本 → 确认勾选 `不聊天时使用各种浏览器功能`。
 
 <img width="800" alt="potplater_setting_1" src="https://github.com/user-attachments/assets/30e3270c-443d-4013-8430-880bc991c63f" />
 
-2. 设置 -> 默认皮肤 -> 取消勾选 `视频下自动覆盖` 。
+2. 设置 → 默认皮肤 → 取消勾选 `视频下自动覆盖` 。
 
 <img width="800" alt="potplater_setting_2" src="https://github.com/user-attachments/assets/25cacae3-8059-41c9-ad9b-e800c33d4245" />
 
-3. 设置 -> 扩展功能 下会出现 `播放统计` 选项，进入`播放统计`，将 `BiliBili` 勾选，然后点击确定。
+3. 设置 → 扩展功能 → 播放统计，勾选 `BiliBili`，然后点击确定。
 
 <img width="800" alt="PlaybackStatistics" src="https://github.com/user-attachments/assets/c7cd4e29-d069-4cd2-a7bb-cc2fd9c45248" />
 
