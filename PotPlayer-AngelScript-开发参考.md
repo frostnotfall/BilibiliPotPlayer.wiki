@@ -1,3 +1,5 @@
+> 请优先以安装目录内 `{PotPlayer}\Extension\api.txt` 为准。
+
 > 参考版本：**26.10.19(1.7.23156 )**
 >
 > 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as`。
