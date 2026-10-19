@@ -1,5 +1,3 @@
-# PotPlayer AngelScript 开发参考
-
 > 参考版本：**26.10.19(1.7.23156 )**
 >
 > 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as`；声明代码块优先采用用户提供的 `Extension/as.predefined`。
