@@ -1,6 +1,6 @@
 > 参考版本：**26.10.19(1.7.23156 )**
 >
-> 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as`；声明代码块优先采用用户提供的 `Extension/as.predefined`。
+> 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as。
 
 本页区分三类依据：`api.txt` 明文约定、随附 YouTube 脚本示例、`as.predefined` 及原文中的静态分析或实测笔记。示例中的字段、去重规则及网页选择器属于该脚本实现，不能直接视为所有扩展的通用约定。两份来源没有说明的旧结论会单独标注，尚未在参考版本中重新验证。
 
