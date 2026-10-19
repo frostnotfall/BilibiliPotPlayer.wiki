@@ -1,124 +1,279 @@
+# PotPlayer AngelScript 开发参考
+
+> 参考版本：**26.10.19(1.7.23156 )**
+>
+> 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as`；声明代码块优先采用用户提供的 `Extension/as.predefined`。
+
+本页区分三类依据：`api.txt` 明文约定、随附 YouTube 脚本示例、`as.predefined` 及原文中的静态分析或实测笔记。示例中的字段、去重规则及网页选择器属于该脚本实现，不能直接视为所有扩展的通用约定。两份来源没有说明的旧结论会单独标注，尚未在参考版本中重新验证。
+
+本次核对的本地来源：
+
+- `D:/Program Files/DAUM/PotPlayer/Extension/api.txt`
+- `D:/Program Files/DAUM/PotPlayer/Extension/Media/PlayParse/MediaPlayParse - YouTube.as`
+- `D:/Program Files/DAUM/PotPlayer/Extension/as.predefined`（声明底稿）
+
+PotPlayer 的脚本引擎是 AngelScript。下文 AngelScript 宿主接口与网页 JavaScript 消息分别运行在播放器脚本环境和 WebView2 页面中。
 
 # Media PlayParse
+
 ```text
-MediaPlayParse - *.as
+{PotPlayer}\Extension\Media\PlayParse\MediaPlayParse - *.as
 ```
+
+## 回调与入口
+
+YouTube 脚本实际定义的入口包括：
+
+```angelscript
+string GetTitle()
+string GetVersion()
+string GetDesc()
+string GetWebAccountUrl()
+string GetWebAccountDomain()
+string GetBroadcastListUrl()
+string GetBroadcastListScript()
+bool PlayitemCheck(const string &in path)
+string PlayitemParse(const string &in path, dictionary &MetaData, array<dictionary> &QualityList)
+bool PlaylistCheck(const string &in path)
+array<dictionary> PlaylistParse(const string &in path)
+```
+
+`PlayitemCheck()` 判断是否处理该链接；示例的 `PlayitemParse()` 返回解析得到的播放 URL，无法解析时返回空字符串，同时通过两个引用参数提供元数据和可选流。示例会检查 `@MetaData !is null`、`@QualityList !is null`，编写同类解析器时应注意调用上下文。
+
+脚本头部还列出了 `OnInitialize()`、`OnFinalize()`、登录相关入口、`ServerCheck()`、`ServerLogin()`、`ServerLogout()`、`PlayitemCancel()`、`PlaylistCancel()`、`GetStatus()` 等回调说明；这些仅见于注释，本文件未实现。头部的单参数 `PlayitemParse()` 注释不如实际定义及 `api.txt` 完整，应以上面的三参数形式为本页参考。
+
+`GetVersion()` 在此示例中返回 `"1"`，是扩展版本，不能当作 PotPlayer 版本。宿主版本由 `HostGetVersion()` 取得，API 版本由 `HostGetAPIVersion()` 取得。
 
 ## PlayitemParse
 
 ### MetaData
 
-| 字段             | 类型               |
-| -------------- | ------------------- |
-| `vid`          | `string`            |
-| `webUrl`       | `string`            |
-| `author`       | `string`            |
-| `content`      | `string`            |
-| `date`         | `string`            |
-| `fileExt`      | `string`            |
-| `thumbnail`    | `string`            |
-| `viewCount`    | `int64`             |
-| `dislikeCount` | `int64`             |
-| `chatUrl`      | `string`            |
-| `errorMessage` | `string`            |
-| `type3D`       | `int`               |
-| `is360`        | `bool`              |
-| `subtitle`     | `array<dictionary>` |
-| `chapter`      | `array<dictionary>` |
+以下字段及类型均由 `api.txt` 明文列出，全部可选。
+
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `vid` | `string` | 站点内唯一且稳定的视频 ID；多分 P 视频的每一 P 应有独立 ID |
+| `webUrl` | `string` | 视频的规范网页 URL |
+| `title` | `string` | 标题 |
+| `author` | `string` | 作者 |
+| `content` | `string` | 简介 |
+| `date` | `string` | 日期；YouTube 示例取日期文本前 10 个字符 |
+| `fileExt` | `string` | 文件扩展名；YouTube 示例的最终值可带前导点 |
+| `thumbnail` | `string` | 缩略图 URL |
+| `viewCount` | `string` | 播放次数 |
+| `likeCount` | `string` | 点赞数 |
+| `dislikeCount` | `string` | 点踩数 |
+| `errorMessage` | `string` | 播放失败时显示的消息 |
+| `duration` | `int` | 时长，单位为毫秒 |
+| `seek` | `int` | 初始播放位置，单位为秒 |
+| `type3D` | `int` | `1`：SBS half；`2`：SBS full；`3`：T&B half；`4`：T&B full |
+| `is360` | `int` | `1` 表示 360 度视频 |
+| `is180` | `int` | `1` 表示 180 度视频，同时需要设置 `is360` |
+| `chatUrl` | `string` | 聊天窗口打开的页面 |
+| `chatScript` | `string` | 注入 `chatUrl` 页面的 JavaScript，需要同时设置 `chatUrl` |
+| `subtitle` | `array<dictionary>` | 字幕列表，见下表 |
+| `chapter` | `array<dictionary>` | 章节列表，见下表 |
+
+`vid` 与 `webUrl` 的站点域名（未提供 `webUrl` 时取打开链接的域名）一起构成“记忆播放位置”的键，例如 `bilibili.com|BV1xx`，也用于记忆音轨和字幕轨。网络 URL 只有设置 `vid` 才会被记忆，因为同一个视频可以带不同查询参数打开；不要使用随请求变化的流 URL 或临时参数作为视频 ID。
+
+`seek` 仅在没有其他指定起点时生效：命令行起点、播放列表位置、YouTube `t=` 等起点优先于它；它又优先于已记忆的播放位置。注意它与 `duration` 的单位不同。
 
 #### MetaData["subtitle"]
 
-```angelscript
-array<dictionary>
-```
+每项为一个 `dictionary`：
 
- `dictionary`：
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `name` | `string` | 显示名称 |
+| `langTranslated` | `string` | 翻译后的语言名称 |
+| `langOriginal` | `string` | 原始语言名称 |
+| `langCode` | `string` | 语言代码 |
+| `kind` | `string` | `"asr"` 表示自动字幕；普通字幕可不设置 |
+| `url` | `string` | 字幕地址，与 `fileContent` 二选一 |
+| `fileContent` | `string` | 字幕文本内容，与 `url` 二选一 |
 
-| 字段               | 类型         |
-| ---------------- | ------------- |
-| `langTranslated` | `string`      |
-| `langOriginal`   | `string`      |
-| `langCode`       | `string`      |
-| `kind`           | `string` "asr" or empty     |
-| `fileContent`    | `string`      |
-| `url`            | `string`      |
+YouTube 示例会构造 VTT 字幕 URL，并写入 `name`、`url`、`langCode` 以及来源中存在的 `kind`。
 
 #### MetaData["chapter"]
 
-```angelscript
-array<dictionary>
-```
+每项为一个 `dictionary`：
 
-`dictionary`：
+| 字段 | 类型 | 含义 |
+| --- | --- | --- |
+| `title` | `string` | 章节标题 |
+| `time` | `string` | 章节起点，毫秒数的字符串 |
+| `time_second` | `string` | 章节起点，秒数或 `hh:mm:ss` 字符串 |
 
-| 字段            | 类型            |
-| ------------- | ------------- |
-| `time`        | `string`  |
-| `time_second` | `int`     |
-
----
+起点使用 `time` 或 `time_second`。YouTube 示例写入 `title` 和 `time`，其中 `timeRangeStartMillis` 被转换为字符串。
 
 ### QualityList
 
+`api.txt` 给出了参数类型 `array<dictionary>`，未列出其字段协议。下表按 YouTube 脚本 `QualityListItem` 的成员及 `toDictionary()` 整理，表示该示例实际写入的类型；其中部分字段也用于脚本内部选择和去重，不能仅凭写入就断定宿主一定读取。
+
+| 字段 | 示例类型 | 含义或用途 |
+| --- | --- | --- |
+| `url` | `string` | 流 URL |
+| `quality` | `string` | 画质或码率的显示文本 |
+| `qualityDetail` | `string` | 详细显示文本 |
+| `resolution` | `string` | 分辨率文本 |
+| `bitrate` | `string` | 用于显示的码率文本，而非整数 |
+| `format` | `string` | 格式或编码相关显示文本 |
+| `itag` | `int` | YouTube 流配置标识 |
+| `fps` | `double` | 帧率 |
+| `type3D` | `int` | 示例中的流级 3D 标记；其类成员注释与 MetaData 的枚举说明不同，勿直接套用 |
+| `is360` | `bool` | 流级 360 度标记 |
+| `is180` | `bool` | 流级 180 度标记 |
+| `isHDR` | `bool` | 流级 HDR 标记 |
+| `audioName` | `string` | 音轨名称 |
+| `audioCode` | `string` | 音轨代码，用于区分音轨 |
+| `audioIsDefault` | `bool` | 默认音轨标记 |
+| `bitrateVal` | `int` | 数值码率，用于示例内部比较 |
+
+`AppendQualityList()` 按 `itag` **和** `audioCode` 合并同类条目，因此不能要求整个列表中的 `itag` 单独唯一。对于同一音轨代码、同类 MP4 音频或 WebM 音频，示例比较 `bitrateVal` 并保留较高者；它还会补全已有条目的文本和 URL。
+
+原文关于“`itag` 参与宿主默认画质选择”“当前 URL 与列表项相同也未必选中”“首项不一定是默认项”的说明保留为历史实测笔记；这两份来源未给出宿主选择算法，本次未重新验证。
+
+### 元数据写入示例
+
+下面仅展示字段类型和单位，播放 URL 应由站点解析逻辑提供：
+
 ```angelscript
-array<dictionary>
+void FillExampleMetaData(dictionary &MetaData)
+{
+    MetaData["vid"] = "video-id-part-1";
+    MetaData["webUrl"] = "https://example.com/watch/video-id";
+    MetaData["title"] = "示例视频";
+    MetaData["duration"] = 120000; // 毫秒
+    MetaData["seek"] = 30;         // 秒
+    MetaData["viewCount"] = "12345";
+
+    array<dictionary> chapters;
+    dictionary chapter;
+    chapter["title"] = "第一章";
+    chapter["time"] = "0";        // 毫秒数的字符串
+    chapters.insertLast(chapter);
+    MetaData["chapter"] = chapters;
+}
 ```
-
-`dictionary`：
-
-| 字段             | 类型           |
-| ---------------- | ------------- |
-| `url`            | `string`      |
-| `quality`        | `string`      |
-| `qualityDetail`  | `string`      |
-| `resolution`     | `string`      |
-| `bitrate`        | `int`         |
-| `format`         | `string`      |
-| `audioName`      | `string`      |
-| `audioCode`      | `string`      |
-| `audioIsDefault` | `bool`        |
-| `itag`           | `int`         |
-| `type3D`         | `int`         |
-| `is360`          | `bool`        |
-| `isHDR`          | `bool`        |
-
-#### QualityList 注意事项
-
-* 同一 `QualityList` 中 `itag` 应保持唯一。
-* `itag` 参与 PotPlayer 默认画质选择。
-* 当前播放 URL 与某个 `QualityList[i]["url"]` 相同，不代表 PotPlayer 一定选中该项。
-* `QualityList[0]` 不等于默认播放项。
-* `isHDR`、`is360`、`type3D` 属于单个 Quality 项属性。
-
----
 
 ## PlaylistParse
 
 ```angelscript
-array<dictionary> PlaylistParse(const string &in Url)
+array<dictionary> PlaylistParse(const string &in path)
 ```
-`dictionary`
 
-| 字段             | 类型            | 备注                                         |
-| -------------- | ------------- | ----------------------------------------------- |
-| `title`        | `string`      | 必须                                            |
-| `url`          | `string`      | 必须                                            |
-| `author`       | `string`      | 可选                                            |
-| `date`         | `string`      | 可选                                            |
-| `thumbnail`    | `string`      | 可选                                            |
-| `season`       | `string` / int | 当前                                           |
-| `seasons`      | `string` / int | 当前 会与 `date`、`author` 等竞争 UI 元信息显示位置|
-| `episode`      | `string` / int | 可选                                           |
-| `episodes`     | `string` / int | 当前 会与 `date`、`author` 等竞争 UI 元信息显示位置|
-| `year`         | int            | 可选                                            |
-| `rating`       | int            | 可选                                            |
-| `season_count` | int            | 可选                                            |
-| `current`      | `bool` / int   | 可选                                            |
-| `duration`     | ms int         | 可选                                            |
+`api.txt` 未列出播放列表字段协议。YouTube 示例实际写入以下字段：
+
+| 字段 | 示例类型 | 含义 |
+| --- | --- | --- |
+| `title` | `string` | 标题 |
+| `url` | `string` | 视频网页 URL |
+| `thumbnail` | `string` | 缩略图 URL，存在时写入 |
+| `duration` | `string` | 示例不同分支使用时长显示文本或秒数字符串，不能统一解释为毫秒整数 |
+| `current` | `string` | 当前项写入 `"1"`，其他项通常省略 |
+
+示例通过 `IsArrayExist()` 按 URL 去重，并在网络获取和遍历过程中调用 `HostIncTimeOut(5000)` 延长当前函数超时。
+
+以下补充字段沿用原文记录，未被本次两份来源确认，不作为参考版本的类型保证：
+
+| 字段 | 历史记录类型 | 历史备注 |
+| --- | --- | --- |
+| `author` | `string` | 可选 |
+| `date` | `string` | 可选 |
+| `season` | `string` / `int` | 当前季 |
+| `seasons` | `string` / `int` | 与 `date`、`author` 等竞争 UI 元信息显示位置 |
+| `episode` | `string` / `int` | 可选 |
+| `episodes` | `string` / `int` | 与 `date`、`author` 等竞争 UI 元信息显示位置 |
+| `year` | `int` | 可选 |
+| `rating` | `int` | 可选 |
+| `season_count` | `int` | 可选 |
+
+原文将 `title`、`url` 标为必须，将 `current` 记为 `bool` / `int`，将 `duration` 记为毫秒整数。前两项的必填性未见于本次 API 文档；后两项已按上表补充 YouTube 示例的实际类型，不能推断为只接受单一类型。
+
+# 网页、账号与宿主消息
+
+## 网页入口与脚本注入
+
+YouTube 示例的返回值为：
+
+| 入口 | 示例返回值或用途 |
+| --- | --- |
+| `GetWebAccountUrl()` | `https://accounts.google.com/ServiceLogin?service=youtube` |
+| `GetWebAccountDomain()` | `www.google.com;www.youtube.com` |
+| `GetBroadcastListUrl()` | `https://www.youtube.com/;https://m.youtube.com/` |
+| `GetBroadcastListScript()` | 返回 JavaScript 字符串；脚本注释说明用于 WebView2 的 `AddScriptToExecuteOnDocumentCreated` |
+
+注入脚本以 `window.__potPlayerClickBlocker` 防止重复安装，检查 `chrome.webview` 是否存在，并在捕获阶段注册 `click` 事件（`passive: false`）。它识别视频链接、卡片与部分播放器区域，跳过右键、进度控件和频道入口；命中时阻止默认行为及传播，再发送 `potPlayer.video-click`。同一 URL 在 500 毫秒内重复发送会被抑制。
+
+该脚本包含供多种输入事件使用的辅助判断，但最终只注册了 `click` 监听器；不要将辅助函数里列出的事件误写成全部已注册。DOM 选择器和 URL 识别规则是 YouTube 示例实现，移植时需要按站点调整。
+
+## Cookie
+
+`api.txt` 明确提供：
+
+```angelscript
+string HostGetCookie()
+```
+
+- 返回当前脚本网页账号站点的 Cookie，格式为 `name1=value1; name2=value2`。
+- 站点取 `GetWebAccountDomain()` 的第一个主机；未给域名时，取 `GetWebAccountUrl()` 的主机。YouTube 示例的第一个主机是 `www.google.com`，不能据此假定返回的是 YouTube 主机的 Cookie。
+- Cookie 来源是网页账号登录窗口和广播列表浏览器保存的 Cookie。
+- 未定义 `GetWebAccountUrl()`，或用户尚未登录时，返回空字符串。
+- 返回值不含 HttpOnly Cookie，与该站点页面的 `document.cookie` 一样。`NoCookie` 为 `false` 时，`HostUrlGetString`、`HostOpenHTTP`、`HttpClient` 请求会自动发送 HttpOnly Cookie。
+
+## WebView2 消息
+
+根据 `api.txt`，广播列表、聊天窗口、网页对话框等 PotPlayer WebView2 页面均可通过 `chrome.webview.postMessage()` 发消息，任何页面都可发送，无需扩展注册。发送代码可由 `GetBroadcastListScript()` 注入，也可直接放在自己的页面中。
+
+### 打开视频
+
+```javascript
+if (window.chrome && chrome.webview) {
+  chrome.webview.postMessage({
+    type: 'potPlayer.video-click',
+    url: 'https://example.com/watch/video-id'
+  });
+}
+```
+
+作用等同于点击视频链接，由 PotPlayer 打开 `url`。YouTube 随附脚本使用了这条消息。
+
+### 跳转当前视频
+
+```javascript
+if (window.chrome && chrome.webview) {
+  chrome.webview.postMessage({ type: 'potPlayer.seek', seek: '1m30s' });
+}
+```
+
+`seek` 表示当前视频的**绝对位置**，不是相对快进量；没有正在播放的视频，或无法解析该值时，消息会被忽略。
+
+| `seek` 的形式 | 示例 |
+| --- | --- |
+| 数字，单位为秒 | `90`、`90.5` |
+| 数字字符串，单位为秒 | `"90"`、`"90.5"` |
+| YouTube `t=` 形式，各段可带小数 | `"1h2m3s"`、`"1m30s"`、`"45s"` |
+| 时间字符串 | `"01:02:03"`、`"01:02:03.500"`、`"02:03"` |
+
+这条消息由 `api.txt` 明文列出，YouTube 示例未发送它；不要与 AngelScript 的 `MetaData["seek"]`（整数秒、初始起点）混淆。
+
+# 宿主 API 使用要点
+
+完整声明见下方 `as.predefined`。以下行为按本次 `api.txt` 补充：
+
+- **正则**：使用 `std::regex`。返回字符串的 `HostRegExpParse()` 只有在模式恰有一个捕获组且匹配成功时才返回该组，否则返回空字符串。数组重载的 `match[0]` 是完整匹配，`match[1..]` 是捕获组；每项的 `first` 是匹配文本，`second` 是原字符串在该匹配之后的剩余部分。`HostRegExpRemove()` 仅删除首次匹配，没有匹配则原样返回。
+- **线程**：`HostCreateThread()` 返回线程 ID；回调签名为 `void Function(any@ param)`，可用 `param.retrieve()` 读取参数。跨线程共享资源使用 `Mutex` 保护。
+- **等待与超时**：`HostWaitThread()` 在线程结束时返回 `true`，等待超时返回 `false`。长时间等待应分成短循环，并调用 `HostIncTimeOut(ms)` 延长当前函数超时；`HostSleep()` 也有相同的脚本超时注意事项。
+- **消息框**：`HostMessageBox()` 的结果回调异步执行，签名为 `void Function(int result)`。图标 `0/1/2/3` 分别为 `!/?/i/x`；按钮 `0/1/2/3/4` 分别为 `OK/Close/Yes/OK-Cancel/Yes-No`。
+- **文件与目录**：`HostFileCreate()`、`HostFileDelete()`、`HostFolderCreate()`、`HostFolderDelete()` 和 `IniFile.Save()` 限制在配置目录内，不接受绝对路径或 `..`；目录删除还要求目录为空。不要把这条限制直接套到文档未说明的其他读取接口。
+- **本地调用**：DLL 调用的 `paramSig` 每个字符对应一个参数，`P/Q/W/B` 分别为指针、`int64/int16/int8`，其他字符为 `int32`；`HostCallProcAsync()` 异步调用。
+- **路径**：`HostGetScriptFolder()` 取得当前脚本目录，`HostGetExtensionFolder()` 取得扩展根目录；`HostGetScriptFileName()` 取得当前脚本文件名。
 
 ---
 
 # PlaybackStatistics
+
+> 历史实测笔记：本节不在本次两份参考文件的说明范围内，以下回调签名与执行行为尚未在 26.10.19(1.7.23156 ) 中重新验证。
 
 ```text
 {PotPlayer}\Extension\Playback\Statistics\
@@ -172,6 +327,8 @@ void PlaybackClose(const string &in)
 
 # MediaUrlList
 
+> 历史参考：本节字段并非本次 api.txt 或 YouTube PlayParse 示例给出的协议，类型与 UI 行为尚未在参考版本中重新验证。不要与 PlaylistParse 或 MetaData 的字段类型混用。
+
 ```text
 MediaUrlList - *.as
 ```
@@ -220,12 +377,13 @@ array<dictionary>
 
 # as.predefined
 
-PotPlayer AngelScript 属于受限环境，且官方 api.txt 也未提供全面文档。
+以下代码优先采用用户提供的 `D:/Program Files/DAUM/PotPlayer/Extension/as.predefined`，供 VS Code 的 AngelScript Language Server（publisher：`sashi0034`）补全使用。可保存为 `as.predefined`；它是编辑器声明参考，不是需要在 PotPlayer 中加载执行的脚本。
 
-以下是自己生成的 as.predefined 文件，搭配 VScode 插件 [AngelScript Language Server(publisher:"sashi0034")](https://marketplace.visualstudio.com/items?itemName=sashi0034.angel-lsp) 。
+以下声明沿用附件内容，仅规范行尾空白。`api.txt` 虽将 `HostCreateThread()` 的参数写为 `const ?&in param = null`，但该默认值写法会导致语法错误，因此 `as.predefined` 保留附件中不带默认值的 `const ?&in param` 声明。
 
-其来源包括从 api.txt 转换和对 potplayer.dll 静态分析得到的。可保存为 as.predefined 文件，搭配 VScode 插件使用。
+附件中标记为静态分析或“推测”的内容继续保留，例如 `HostGetApiKey()`、`HostGetITag()`、`XmlRpcClient(url)` 等未在本次 `api.txt` 中列出；未列出本身不表示冲突，也不等于已由本次 API 文档确认。`HostDecodeSigUrl()` 虽未列在 `api.txt` 中，但 YouTube 示例仍在调用；其精确声明沿用附件。
 
+`intptr` / `uintptr` 在宿主中分别是有符号和无符号指针大小的整数。附件使用的 `int64` / `uint64` typedef 适用于 **64 位环境**补全；32 位环境应改成 `int` / `uint`，不能把编辑器 typedef 当作宿主固定宽度。
 
 ```c++
 // 本是 AngelScript 官方 add_on，但是需要额外在 as.predefined 中声明的 ================================
@@ -234,7 +392,7 @@ string formatInt(int64 val, const string &in options = "", uint width = 0);
 string formatUInt(uint64 val, const string &in options = "", uint width = 0);
 string formatFloat(double val, const string &in options = "", uint width = 0, uint precision = 0);
 int64 parseInt(const string &in, uint base = 10, uint &out byteCount = 0);
-uint64 parseUInt(const string &in, uint base = 10, uint &out byteCount = 0); 
+uint64 parseUInt(const string &in, uint base = 10, uint &out byteCount = 0);
 double parseFloat(const string &in, uint &out byteCount = 0);
 string join(const array<string> &in, const string &in);
 
@@ -315,7 +473,7 @@ class array<T> {
 }
 
 class dictionaryIter
-{  
+{
     void f();
 }
 
@@ -425,7 +583,6 @@ int HostGetITag(const int videoHeight, int audioBitrate, bool isMP4, bool isWebM
 bool HostExistITag(const int &in tag);
 bool HostSetITag(const int &in tag);
 string HostUrlGetStringGoogle(const string &in, const string &in = "", const string &in = "", const string &in = "", bool = false);
-string HostRegExpRemove(const string &in, const string &in);
 string HostDecodeSigUrl(const string &in url, const string &in cipherText, const string &in JSData);
 
 // 从 api.txt 转换而来的 ================================
@@ -564,7 +721,7 @@ uintptr HostFileCreate(const string &in filename);
 // Delete local file for write in config folder
 // Releative path(..) is not allow
 // abs path is not allow
-bool HostFileDelete(const string& fn);
+bool HostFileDelete(const string &in fn);
 
 // Close local file
 void HostFileClose(uintptr fp);
@@ -576,7 +733,7 @@ int64 HostFileSeek(uintptr fp, int64 offset, int from = 0);
 int64 HostFileLength(uintptr fp);
 
 // Set file length and return new size
-int64_t HostFileSetLength(uintptr fp, int64 size);
+int64 HostFileSetLength(uintptr fp, int64 size);
 
 // Read uint8
 uint8 HostFileReadBYTE(uintptr fp);
@@ -597,16 +754,16 @@ string HostFileRead(uintptr fp, int len);
 int HostFileWriteBYTE(uintptr fp, uint8 data);
 
 // Write uint16
-int HostFileWriteWORD(uintptr fp, uint16_t data);
+int HostFileWriteWORD(uintptr fp, uint16 data);
 
 // Write uint32
-int HostFileWriteDWORD(uintptr fp, uint32_t data);
+int HostFileWriteDWORD(uintptr fp, uint32 data);
 
 // Write uint64
-int HostFileWriteQWORD(uintptr fp, uint64_t data);
+int HostFileWriteQWORD(uintptr fp, uint64 data);
 
 // Write string
-int HostFileWrite(uintptr fp, string data);
+int HostFileWrite(uintptr fp, const string &in data);
 
 // Encode Url escape
 string HostUrlEncode(const string &in url);
@@ -668,11 +825,15 @@ string HostIso639LangName();
 // Get current ISO 3166 country name
 string HostIso3166CtryName();
 
-// Parse with regex, return first match
+// Return capture group 1 if the pattern has exactly one capture group and matches; otherwise "".
 string HostRegExpParse(const string &in str, const string &in pattern);
 
-// Parse with regex, return array of dictionaries
-bool HostRegExpParse(const string &in str, const string &in pattern, array<dictionary> &dic);
+// match[0] is the whole match; match[1..] are capture groups.
+// Each dictionary has "first" (matched text) and "second" (remaining text after the match).
+bool HostRegExpParse(const string &in str, const string &in pattern, array<dictionary> &match);
+
+// Remove the first regex match; return str unchanged if there is no match.
+string HostRegExpRemove(const string &in str, const string &in pattern);
 
 // Fix file for create
 string HostFixFileName(const string &in filename);
@@ -695,7 +856,7 @@ uint64 HostCallProcUInt64(uintptr proc, const string &in paramSig, uint64 param1
 
 // Get var's pointer
 uintptr HostInt2UIntPtr(const int &var);
-uintptr HostUInt2UIntPtr(const int &var);
+uintptr HostUInt2UIntPtr(const uint &var);
 uintptr HostString2UIntPtr(const string &in var);
 
 // C string(char *) to script string
@@ -705,7 +866,7 @@ string HostUIntPtr2String(uintptr ptr);
 string HostExecuteProgram(const string &in ExeName, const string &in ExeParam);
 
 // Make bitrate string
-string HostFormatBitrate(int64 offset);
+string HostFormatBitrate(int64 bitrate);
 
 // Set useragent for HTTP url
 void HostSetUrlUserAgentHTTP(const string &url, const string &userAgent);
@@ -719,12 +880,19 @@ void HostSetUrlRefererHTTP(const string &url, const string &referer);
 // Set http cookie for HTTP url
 void HostSetUrlCookieHTTP(const string &url, const string &cookie);
 
-funcdef void MessageBoxResult(int param);
+// Get cookies for this script's web account site as "name1=value1; name2=value2".
+// Site: first host of GetWebAccountDomain(), or GetWebAccountUrl() when no domain is given.
+// Includes cookies saved by the web account login window and broadcast list browser.
+// Returns "" when GetWebAccountUrl() is undefined or the user has not logged in.
+// HttpOnly cookies are excluded; HTTP APIs send them automatically when NoCookie is false.
+string HostGetCookie();
+
+funcdef void __MessageBoxResult(int result);
 // Show message box
 // iconType : 0->!, 1->?, 2->i, 3->x
 // btnType : 0->OK, 1->Close, 2->Yes, 3->Ok/Cancel, 4->Yes/No
-// returnFunction : async message box result function ... signature is 'void MessageBoxResult(int result)'
-void HostMessageBox(const string& content, const string& title = "", int iconType = 3, int btnType = 1, MessageBoxResult@ callback = null);
+// callback : called asynchronously; signature is 'void Function(int result)'.
+void HostMessageBox(const string &content, const string &title = "", int iconType = 3, int btnType = 1, __MessageBoxResult@ callback = null);
 
 // Get current playing file name
 string HostGetPlayingFileName();
@@ -733,11 +901,10 @@ string HostGetPlayingFileName();
 string HostGetPlayingTitle();
 
 
-funcdef void ThreadFunction(any@ param);
-// Create thread for background working~~
-// You must protect same access resource using Mutex
-// ThreadFunction : signature is 'void ThreadFunction(any@ param) = null'
-int HostCreateThread(ThreadFunction@ callback, const ?&in param);
+funcdef void __ThreadFunction(any@ param);
+// Create a background thread and return its thread ID. Protect shared resources with Mutex.
+// callback has signature 'void Function(any@ param)'; the payload is passed to it as any@.
+int HostCreateThread(__ThreadFunction@ callback, const ?&in param);
 
 // Wait thread in ms
 // If the waiting time is too long, a timeout may occur,
@@ -748,6 +915,9 @@ int HostCreateThread(ThreadFunction@ callback, const ?&in param);
 // return false is fail
 bool HostWaitThread(int threadID, int ms = 10);
 
+// Get current script file name
+string HostGetScriptFileName();
+
 
 // ============================================================
 // PotPlayer Built-in Classes
@@ -755,7 +925,7 @@ bool HostWaitThread(int threadID, int ms = 10);
 
 // -------- string --------
 class string
-{    
+{
     // 对 potplayer静态分析
     void f();
     void f(const string &in);
@@ -809,7 +979,7 @@ class string
     string formatUInt(uint64 val, const string &in options = "", uint width = 0);
     string formatFloat(double val, const string &in options = "", uint width = 0, uint precision = 0);
     int64 parseInt(const string &in, uint base = 10, uint &out byteCount = 0);
-    uint64 parseUInt(const string &in, uint base = 10, uint &out byteCount = 0); 
+    uint64 parseUInt(const string &in, uint base = 10, uint &out byteCount = 0);
     double parseFloat(const string &in, uint &out byteCount = 0);
     uint size() const;
     bool empty() const;
@@ -840,28 +1010,29 @@ class string
 // -------- jsoncpp --------
 // JsonValue
 class JsonValue {
-    bool isNull() const;
-    bool isBool() const;
-    bool isInt() const;
-    bool isUInt() const;
-    bool isInt64() const;
-    bool isUInt64() const;
-    bool isFloat() const;
-    bool isDouble() const;
-    bool isNumeric() const;
-    bool isString() const;
-    bool isArray() const;
-    bool isObject() const;
-    bool canString() const;
-    int asInt() const;
-    uint asUInt() const;
-    int64 asInt64() const;
-    uint64 asUInt64() const;
-    float asFloat() const;
-    double asDouble() const;
-    bool asBool() const;
-    string asString() const;
-    int size() const;
+    bool isNull();
+    bool isBool();
+    bool isInt();
+    bool isUInt();
+    bool isInt64();
+    bool isUInt64();
+    bool isFloat();
+    bool isDouble();
+    bool isNumeric();
+    bool isIntegral();
+    bool isString();
+    bool isArray();
+    bool isObject();
+    bool canString();
+    int asInt();
+    uint asUInt();
+    int64 asInt64();
+    uint64 asUInt64();
+    float asFloat();
+    double asDouble();
+    bool asBool();
+    string asString();
+    int size();
     array<string> @getKeys() const;
     JsonValue &opIndex(int index);
     JsonValue &opIndex(const string &in key);
@@ -877,73 +1048,73 @@ class JsonReader {
 // -------- tinyxml2 --------
 // XMLAttribute
 class XMLAttribute {
-    bool isValid() const;
-    bool isBool() const;
-    bool isInt() const;
-    bool isUInt() const;
-    bool isInt64() const;
-    bool isDouble() const;
-    bool isFloat() const;
-    int asInt(int defaultValue = 0) const;
-    uint asUInt(uint defaultValue = 0) const;
-    int64 asInt64(int64 defaultValue = 0) const;
-    float asFloat(float defaultValue = 0) const;
-    double asDouble(double defaultValue = 0) const;
-    bool asBool(bool defaultValue = false) const;
-    string asString() const;
-    string Name() const;
-    string Value() const;
-    XMLAttribute Next() const;
+    bool isValid();
+    bool isBool();
+    bool isInt();
+    bool isUInt();
+    bool isInt64();
+    bool isDouble();
+    bool isFloat();
+    int asInt(int defaultValue = 0);
+    uint asUInt(uint defaultValue = 0);
+    int64 asInt64(int64 defaultValue = 0);
+    float asFloat(float defaultValue = 0);
+    double asDouble(double defaultValue = 0);
+    bool asBool(bool defaultValue = false);
+    string asString();
+    string Name();
+    string Value();
+    XMLAttribute Next();
 };
 
 // XMLElement
 class XMLElement {
-    bool isValid(const string &in name = "") const;
-    bool isBool(const string &in name = "") const;
-    bool isInt(const string &in name = "") const;
-    bool isUInt(const string &in name = "") const;
-    bool isInt64(const string &in name = "") const;
-    bool isDouble(const string &in name = "") const;
-    bool isFloat(const string &in name = "") const;
-    int asInt(const string &in name = "", int defaultValue = 0) const;
-    uint asUInt(const string &in name = "", uint defaultValue = 0) const;
-    int64 asInt64(const string &in name = "", int64 defaultValue = 0) const;
-    float asFloat(const string &in name = "", float defaultValue = 0) const;
-    double asDouble(const string &in name = "", double defaultValue = 0) const;
-    bool asBool(const string &in name = "", bool defaultValue = false) const;
-    string asString(const string &in name = "") const;
-    string Name() const;
-    string Value() const;
-    string Attribute(const string &in name, const string &in value = "") const;
-    XMLAttribute FindAttribute(const string &in name) const;
-    XMLAttribute FirstAttribute() const;
-    XMLElement FirstChildElement(const string &in name = "") const;
-    XMLElement NextSiblingElement() const;
+    bool isValid(const string &in name = "");
+    bool isBool(const string &in name = "");
+    bool isInt(const string &in name = "");
+    bool isUInt(const string &in name = "");
+    bool isInt64(const string &in name = "");
+    bool isDouble(const string &in name = "");
+    bool isFloat(const string &in name = "");
+    int asInt(const string &in name = "", int defaultValue = 0);
+    uint asUInt(const string &in name = "", uint defaultValue = 0);
+    int64 asInt64(const string &in name = "", int64 defaultValue = 0);
+    float asFloat(const string &in name = "", float defaultValue = 0);
+    double asDouble(const string &in name = "", double defaultValue = 0);
+    bool asBool(const string &in name = "", bool defaultValue = false);
+    string asString(const string &in name = "");
+    string Name();
+    string Value();
+    string Attribute(const string &in name, const string &in value = "");
+    XMLAttribute FindAttribute(const string &in name);
+    XMLAttribute FirstAttribute();
+    XMLElement FirstChildElement(const string &in name = "");
+    XMLElement NextSiblingElement(const string &in name = "");
 };
 
 // XMLDocument
 class XMLDocument {
     bool Parse(string &in xml);
-    XMLElement FirstChildElement(string &in name = "") const;
-    XMLElement RootElement() const;
+    XMLElement FirstChildElement(string &in name = "");
+    XMLElement RootElement();
 };
 
 // -------- TimXmlRpc --------
 // XmlRpcValue
 class XmlRpcValue {
-    bool isNull() const;
-    bool isBool() const;
-    bool isInt() const;
-    bool isDouble() const;
-    bool isString() const;
-    bool isArray() const;
-    bool isObject() const;
-    bool canString() const;
-    int asInt() const;
-    double asDouble() const;
-    bool asBool() const;
-    string asString() const;
-    int size() const;
+    bool isNull();
+    bool isBool();
+    bool isInt();
+    bool isDouble();
+    bool isString();
+    bool isArray();
+    bool isObject();
+    bool canString();
+    int asInt();
+    double asDouble();
+    bool asBool();
+    string asString();
+    int size();
     XmlRpcValue &opIndex(int index);
     XmlRpcValue &opIndex(const string &in key);
     XmlRpcValue &opAssign(int index);
@@ -966,17 +1137,17 @@ class IniFile {
     // Releative path(..) is not allow
     // abs path is not allow
     bool Save(const string &in filename);
-    bool IsEmpty() const;
+    bool IsEmpty();
     void Clear();
     bool ClearSection(const string &in section);
     bool DeleteItem(const string &in section, const string &in item);
-    int GetSectionCount() const;
-    int GetSections(array<string> &out) const;
-    int GetItemCount(const string &in section) const;
-    int GetItems(const string &in section, array<string> &out) const;
-    int GetProfileInt(const string &in section, const string &in item, int defaultValue, bool &out found) const;
+    int GetSectionCount();
+    int GetSections(array<string> &out);
+    int GetItemCount(const string &in section);
+    int GetItems(const string &in section, array<string> &out);
+    int GetProfileInt(const string &in section, const string &in item, int defaultValue, bool &out found);
     bool WriteProfileInt(const string &in section, const string &in item, int value);
-    string GetProfileString(const string &in section, const string &in item, const string &in defaultValue, bool &out found) const;
+    string GetProfileString(const string &in section, const string &in item, const string &in defaultValue, bool &out found);
     bool WriteProfileString(const string &in section, const string &in item, const string &in value);
 };
 
@@ -984,26 +1155,26 @@ class IniFile {
 class FileVersion {
     bool Open(const string &in filename);
     void Close();
-    string GetFileDescription() const;
-    string GetFileVersion() const;
-    string GetInternalName() const;
-    string GetCompanyName() const;
-    string GetLegalCopyright() const;
-    string GetOriginalFilename() const;
-    string GetProductName() const;
-    string GetProductVersion() const;
-    string GetFixedVersion() const;
-    string GetFixedProductVersion() const;
+    string GetFileDescription();
+    string GetFileVersion();
+    string GetInternalName();
+    string GetCompanyName();
+    string GetLegalCopyright();
+    string GetOriginalFilename();
+    string GetProductName();
+    string GetProductVersion();
+    string GetFixedVersion();
+    string GetFixedProductVersion();
 };
 
 // -------- HttpClient --------
 class HttpClient {
     bool Open(const string &in Url, const string &in UserAgent = "", const string &in Header = "", const string &in PostData = "", bool NoCookie = false);
     bool OpenWithAPI(const string &in Url, const string &in UserAgent = "", const string &in Header = "", const string &in PostData = "", bool NoCookie = false);
-    string GetContent() const;
-    string GetHeader() const;
-    string GetHeaderValue(const string& name) const;
-    int GetStatus() const;
+    string GetContent();
+    string GetHeader();
+    string GetHeaderValue(const string& name);
+    int GetStatus();
 };
 
 // -------- FileIO --------
@@ -1011,7 +1182,7 @@ class FileIO {
     bool Open(const string &in filename, bool forWrite = false);
     void Close();
     int64 Seek(int64 offset, int from);
-    int64 GetLength() const;
+    int64 GetLength();
     int64 SetLength(int64 length);
     uint8 ReadBYTE();
     uint16 ReadWORD();
@@ -1034,7 +1205,7 @@ class Mutex {
 
 // -------- LockGuard --------
 class LockGuard {
-    LockGuard(Mutex &in mutex);
+    LockGuard(Mutex mutex);
 };
 
 // -------- UniqueLock --------
