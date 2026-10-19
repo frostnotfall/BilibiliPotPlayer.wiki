@@ -373,7 +373,7 @@ array<dictionary>
 
 `as.predefined` 是从 `api.txt` 转换而来的编辑器声明文件，其中还包含 AngelScript add-on 和静态分析补充。以下代码可保存为 `as.predefined`，供 VS Code 的 AngelScript Language Server（publisher：`sashi0034`）补全使用。
 
-下方声明采用不带默认值的 `HostCreateThread(__ThreadFunction@ callback, const ?&in param)`，避免 `api.txt` 中 `param = null` 写法导致的语法错误。
+下方声明采用不带默认值的 `HostCreateThread(__ThreadFunction@ callback, const ?&in param)`，以避免 AngelScript Language Server（publisher：`sashi0034`）解析 `param = null` 写法时报告语法错误。
 
 声明文件中标记为静态分析或“推测”的补充条目继续保留，例如 `HostGetApiKey()`、`HostGetITag()`、`XmlRpcClient(url)` 等；这些条目未在 `api.txt` 中列出。`HostDecodeSigUrl()` 也未列在 `api.txt` 中，但 YouTube 示例仍在调用。
 
