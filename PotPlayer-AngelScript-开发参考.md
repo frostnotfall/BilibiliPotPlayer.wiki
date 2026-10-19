@@ -1,14 +1,8 @@
 > 参考版本：**26.10.19(1.7.23156 )**
 >
-> 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as。
+> 本次更新依据：该版本安装目录中的 `Extension/api.txt` 与 `Extension/Media/PlayParse/MediaPlayParse - YouTube.as`。
 
-本页区分三类依据：`api.txt` 明文约定、随附 YouTube 脚本示例、`as.predefined` 及原文中的静态分析或实测笔记。示例中的字段、去重规则及网页选择器属于该脚本实现，不能直接视为所有扩展的通用约定。两份来源没有说明的旧结论会单独标注，尚未在参考版本中重新验证。
-
-本次核对的本地来源：
-
-- `D:/Program Files/DAUM/PotPlayer/Extension/api.txt`
-- `D:/Program Files/DAUM/PotPlayer/Extension/Media/PlayParse/MediaPlayParse - YouTube.as`
-- `D:/Program Files/DAUM/PotPlayer/Extension/as.predefined`（声明底稿）
+本页以 `api.txt` 的明文约定和随附 YouTube 脚本示例为参考依据，原文中的静态分析或实测笔记作为补充记录。示例中的字段、去重规则及网页选择器属于该脚本实现，不能直接视为所有扩展的通用约定。两份来源没有说明的旧结论会单独标注，尚未在参考版本中重新验证。
 
 PotPlayer 的脚本引擎是 AngelScript。下文 AngelScript 宿主接口与网页 JavaScript 消息分别运行在播放器脚本环境和 WebView2 页面中。
 
@@ -375,13 +369,13 @@ array<dictionary>
 
 # as.predefined
 
-以下代码优先采用用户提供的 `D:/Program Files/DAUM/PotPlayer/Extension/as.predefined`，供 VS Code 的 AngelScript Language Server（publisher：`sashi0034`）补全使用。可保存为 `as.predefined`；它是编辑器声明参考，不是需要在 PotPlayer 中加载执行的脚本。
+`as.predefined` 是从 `api.txt` 转换而来的编辑器声明文件，其中还包含 AngelScript add-on 和静态分析补充。以下代码可保存为 `as.predefined`，供 VS Code 的 AngelScript Language Server（publisher：`sashi0034`）补全使用。
 
-以下声明沿用附件内容，仅规范行尾空白。`api.txt` 虽将 `HostCreateThread()` 的参数写为 `const ?&in param = null`，但该默认值写法会导致语法错误，因此 `as.predefined` 保留附件中不带默认值的 `const ?&in param` 声明。
+下方声明采用不带默认值的 `HostCreateThread(__ThreadFunction@ callback, const ?&in param)`，避免 `api.txt` 中 `param = null` 写法导致的语法错误。
 
-附件中标记为静态分析或“推测”的内容继续保留，例如 `HostGetApiKey()`、`HostGetITag()`、`XmlRpcClient(url)` 等未在本次 `api.txt` 中列出；未列出本身不表示冲突，也不等于已由本次 API 文档确认。`HostDecodeSigUrl()` 虽未列在 `api.txt` 中，但 YouTube 示例仍在调用；其精确声明沿用附件。
+声明文件中标记为静态分析或“推测”的补充条目继续保留，例如 `HostGetApiKey()`、`HostGetITag()`、`XmlRpcClient(url)` 等；这些条目未在 `api.txt` 中列出。`HostDecodeSigUrl()` 也未列在 `api.txt` 中，但 YouTube 示例仍在调用。
 
-`intptr` / `uintptr` 在宿主中分别是有符号和无符号指针大小的整数。附件使用的 `int64` / `uint64` typedef 适用于 **64 位环境**补全；32 位环境应改成 `int` / `uint`，不能把编辑器 typedef 当作宿主固定宽度。
+`intptr` / `uintptr` 在宿主中分别是有符号和无符号指针大小的整数。下方使用的 `int64` / `uint64` typedef 适用于 **64 位环境**补全；32 位环境应改成 `int` / `uint`，不能把编辑器 typedef 当作宿主固定宽度。
 
 ```c++
 // 本是 AngelScript 官方 add_on，但是需要额外在 as.predefined 中声明的 ================================
